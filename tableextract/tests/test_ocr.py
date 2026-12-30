@@ -10,6 +10,11 @@ def test_clean_cell_strips_border_glyphs():
     assert clean_cell("|") == ""
 
 
+def test_clean_cell_keeps_accounting_negatives():
+    assert clean_cell("(4,721)") == "(4,721)"
+    assert clean_cell("|(4,721)|") == "(4,721)"
+
+
 def test_is_noise():
     assert is_noise("|")
     assert is_noise("~-,")
