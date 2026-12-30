@@ -41,16 +41,24 @@ const formats = [
   ['DOCUMENT_FORMAT_MARKDOWN_TABLE', 'Markdown table'],
 ]
 
+// The table pipeline reads pictures only. Other formats go through Raw extract.
+const picturesOnly = computed(() => files.value.every(f => f.type.startsWith('image/')))
+function setFiles(next: File[]) {
+  files.value = next
+  if (!picturesOnly.value) pipeline.value = 'document'
+  else if (next[0]?.name === 'sample-scan.png') pipeline.value = 'table'
+}
+
 const totalSize = computed(() => {
   const n = files.value.reduce((s, f) => s + f.size, 0)
   return n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e3).toFixed(0)} KB`
 })
 const pct = computed(() => (total.value ? Math.round((done.value / total.value) * 100) : 0))
 const secs = computed(() => (elapsed.value / 1000).toFixed(1))
-// Rough estimate: refine adds ~1 min/file; plain extract ~2s/file.
+// Rough estimate: OCR took 17 to 28s/file on the hosted demo; refine adds ~1 min.
 const estimate = computed(() => {
   if (pipeline.value !== 'table') return ''
-  const per = refine.value ? 60 : 2
+  const per = refine.value ? 85 : 25
   const t = files.value.length * per
   return t >= 60 ? `~${Math.ceil(t / 60)} min` : `~${t}s`
 })
@@ -136,12 +144,12 @@ async function runDocument() {
     <!-- Hero strip -->
     <section class="pb-6 pt-8">
       <h1 class="text-xl font-semibold tracking-tight sm:text-2xl">
-        Extract tables from scanned documents.
+        Extract tables from documents.
       </h1>
       <p class="mt-1.5 max-w-2xl text-sm text-muted">
-        Drop statement or balance-sheet scans, pick a pipeline, and get a clean
-        normalized CSV. OpenCV finds the grid, Tesseract reads the cells, and an
-        optional vision model proofreads the low-confidence ones.
+        Drop a scan, a PDF, a spreadsheet or a text table. For scans, OpenCV finds
+        the grid, Tesseract reads the cells, and an optional vision model proofreads
+        the low-confidence ones. OCR makes mistakes, so check the figures.
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
         <span class="pill"><b>OpenCV</b> grid detection</span>
@@ -160,7 +168,7 @@ async function runDocument() {
           </span>
         </div>
         <div class="card-body">
-          <DropZone :files="files" @update="files = $event" />
+          <DropZone :files="files" @update="setFiles($event)" />
         </div>
       </div>
 
@@ -170,13 +178,13 @@ async function runDocument() {
           <div class="card-body space-y-2">
             <label class="opt" :class="pipeline === 'table' ? 'opt-on' : ''">
               <span class="flex items-center gap-2.5">
-                <input v-model="pipeline" type="radio" value="table" class="accent-accent">
+                <input v-model="pipeline" type="radio" value="table" class="accent-accent" :disabled="!picturesOnly">
                 <PhTable :size="16" class="text-muted" />
                 <b class="text-sm">Table → normalized CSV</b>
                 <span class="pill ml-auto">recommended</span>
               </span>
               <span class="mt-1 block pl-6 text-xs text-muted">
-                scanned balance sheets · streaming per-file results · downloadable
+                {{ picturesOnly ? 'scanned balance sheets · streaming per-file results · downloadable' : 'pictures only' }}
               </span>
             </label>
             <label class="opt" :class="pipeline === 'document' ? 'opt-on' : ''">
@@ -186,7 +194,7 @@ async function runDocument() {
                 <b class="text-sm">Raw extract</b>
               </span>
               <span class="mt-1 block pl-6 text-xs text-muted">
-                gRPC · plain text &amp; metadata · no CSV
+                all 11 formats · text and tables · no CSV
               </span>
             </label>
           </div>
@@ -275,8 +283,7 @@ async function runDocument() {
         <PhTable :size="28" class="mx-auto text-muted" />
         <p class="mt-3 font-medium">No extraction yet</p>
         <p class="mt-1.5 text-sm text-muted">
-          Drop images above, keep <b>Table → normalized CSV</b> selected, press
-          <b>Extract</b>, then <b>Download CSV</b>.
+          Add a file or use a sample above, then press <b>Extract</b>.
         </p>
       </div>
     </section>

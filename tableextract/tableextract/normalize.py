@@ -54,6 +54,10 @@ def normalize_value(raw):
     thousands use ','; a '.' before a 3-digit group is treated as thousands
     (OCR comma/period confusion), otherwise it's a decimal point. Parentheses
     mean negative. Returns '' when not parseable."""
+    # "12,450 9,830" is two amounts read as one cell. Joining them would invent
+    # a number, so leave the value empty. "1, 234" and "1 234" still parse.
+    if len(re.findall(r"\d{1,3}(?:[,.]\d{2,3})+(?=\s|\)|$)", raw)) > 1:
+        return ""
     s = raw.strip().replace(" ", "")
     if not s:
         return ""

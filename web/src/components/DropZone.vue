@@ -20,6 +20,22 @@ function add(list: FileList | File[]) {
   })
   if (fresh.length) emit('update', [...props.files, ...fresh])
 }
+// Made-up figures, served with the page.
+const samples = [
+  { name: 'sample-scan.png', type: 'image/png', label: 'Use a sample scan' },
+  { name: 'sample-sheet.csv', type: 'text/csv', label: 'Use a sample CSV' },
+]
+const sampleError = ref('')
+async function sample(s: { name: string; type: string }) {
+  sampleError.value = ''
+  try {
+    const res = await fetch(`/${s.name}`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    emit('update', [new File([await res.blob()], s.name, { type: s.type })])
+  } catch {
+    sampleError.value = 'The sample did not load. Try again.'
+  }
+}
 function remove(i: number) {
   const next = props.files.slice()
   next.splice(i, 1)
@@ -46,9 +62,18 @@ function fmt(n: number) {
       <span class="mt-2 text-sm">
         <strong class="font-medium text-fg">Click to choose</strong> or drop files
       </span>
-      <span class="mt-0.5 text-xs">images — multiple files process concurrently</span>
+      <span class="mt-0.5 text-xs">Images, PDF, XLSX, CSV, JSON or Markdown tables</span>
     </button>
-    <input ref="input" type="file" hidden multiple accept="image/*" @change="add(($event.target as HTMLInputElement).files ?? [])">
+    <input ref="input" type="file" hidden multiple accept="image/*,.pdf,.xlsx,.csv,.tsv,.json,.md,.txt" @change="add(($event.target as HTMLInputElement).files ?? [])">
+
+    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+      <span>No file at hand?</span>
+      <button
+        v-for="s in samples" :key="s.name" type="button"
+        class="text-accent underline underline-offset-2" @click="sample(s)"
+      >{{ s.label }}</button>
+      <span v-if="sampleError" role="alert" class="text-err">{{ sampleError }}</span>
+    </div>
 
     <div v-if="files.length" class="mt-3">
       <div class="mb-1 flex items-center justify-between">

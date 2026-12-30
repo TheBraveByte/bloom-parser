@@ -23,8 +23,16 @@ def test_normalize_value():
     assert normalize_value("1234.56") == "1234.56"
     assert normalize_value("(4,721)") == "-4721"
     assert normalize_value("-1,087") == "-1087"
+    assert normalize_value("1 234") == "1234"
+    assert normalize_value("1, 234") == "1234"
     assert normalize_value("abc") == ""
     assert normalize_value("") == ""
+
+
+def test_normalize_value_never_joins_two_amounts():
+    assert normalize_value("12,450 9,830") == ""
+    assert normalize_value("(12,450) (9,830)") == ""
+    assert normalize_value("298.82 741.00") == ""
 
 
 def _rows(*rows):

@@ -24,6 +24,7 @@ def extract(path, crops_dir=None):
     binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                                    cv2.THRESH_BINARY_INV, 25, 10)
     row_ys, col_xs = g.grid_lines(binary)
+    clean = g.erase_rules(gray, binary)
     mode = "ruled"
     if not col_xs:
         mode = "borderless"
@@ -35,7 +36,9 @@ def extract(path, crops_dir=None):
             [y for y in range(h) if horiz.sum(axis=1)[y] > 255 * w * 0.15], tol=4)
         if len(row_ys) < 2:
             row_ys = [0, h]
-        col_xs = g.gap_columns(binary, row_ys)
+        ink = cv2.threshold(clean, 0, 255,
+                            cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+        col_xs = g.gap_columns(ink, row_ys)
     if row_ys[0] > 0:
         row_ys = [0] + row_ys
     if row_ys[-1] < img.shape[0]:
@@ -46,7 +49,7 @@ def extract(path, crops_dir=None):
         col_xs.append(img.shape[1])
 
     ncols = len(col_xs) - 1
-    cells = ocr.bin_words(ocr.ocr_words(gray), row_ys, col_xs)
+    cells = ocr.bin_words(ocr.ocr_words(clean), row_ys, col_xs)
     numeric = ocr.numeric_columns(cells, ncols)
 
     for r in sorted(cells):
@@ -55,7 +58,7 @@ def extract(path, crops_dir=None):
         for c in range(ncols):
             text, conf = cells[r].get(c, ("", 0.0))
             if conf < ocr.CONF_RETRY and (text or numeric[c]):
-                ntext, nconf = ocr.recell(gray, row_ys, col_xs, r, c, numeric[c])
+                ntext, nconf = ocr.recell(clean, row_ys, col_xs, r, c, numeric[c])
                 if ntext and nconf > conf:
                     cells[r][c] = (ntext, nconf)
 

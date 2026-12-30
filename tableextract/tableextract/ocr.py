@@ -19,7 +19,9 @@ NUMERIC = re.compile(r'^[(\-]?[\d,.\s]+[)]?$')
 
 def clean_cell(text):
     text = re.sub(rf'^{_EDGE}+|{_EDGE}+$', '', text.strip())
-    text = _L_PAREN.sub('', _R_PAREN.sub('', text))
+    # A lone bracket is a misread border. A pair is an accountant's minus sign.
+    if not (text.startswith('(') and text.endswith(')')):
+        text = _L_PAREN.sub('', _R_PAREN.sub('', text))
     return text.strip()
 
 

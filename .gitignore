@@ -21,4 +21,4 @@ cmd/server/web/dist/*
 !cmd/server/web/dist/.keep
 web/node_modules/
 *.normalized.csv
-tables.normalized.csv
+tables.normalized*.csv
